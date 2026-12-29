@@ -10,6 +10,8 @@ export default tseslint.config(
       "**/.turbo/**",
       "**/coverage/**",
       "references/**",
+      "examples/embed-host/**",
+      "e2e/**",
     ],
   },
   js.configs.recommended,
