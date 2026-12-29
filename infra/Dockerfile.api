@@ -1,0 +1,22 @@
+FROM node:24-slim AS base
+RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY packages/contracts/package.json packages/contracts/
+COPY packages/ui-catalog/package.json packages/ui-catalog/
+COPY integrations/ai-sdk/package.json integrations/ai-sdk/
+COPY apps/api/package.json apps/api/
+
+RUN pnpm install --frozen-lockfile --filter @iui/api...
+
+COPY packages/contracts packages/contracts
+COPY packages/ui-catalog packages/ui-catalog
+COPY integrations/ai-sdk integrations/ai-sdk
+COPY apps/api apps/api
+
+RUN pnpm --filter @iui/api... build
+
+EXPOSE 4000
+ENV NODE_ENV=production
+CMD ["node", "apps/api/dist/main.js"]

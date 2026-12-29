@@ -20,5 +20,45 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    container_name: iui-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://iui_app:${IUI_APP_PASSWORD:-change-me-app-password}@postgres:5432/${POSTGRES_DB:-iui}
+      DATABASE_MIGRATION_URL: postgresql://iui_owner:${IUI_OWNER_PASSWORD:-change-me-owner-password}@postgres:5432/${POSTGRES_DB:-iui}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-replace-with-32-byte-random-secret}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:4000}
+      IUI_ENCRYPTION_KEY_V1: ${IUI_ENCRYPTION_KEY_V1:-replace-with-base64-32-byte-key}
+      IUI_EMBED_JWT_SECRET: ${IUI_EMBED_JWT_SECRET:-replace-with-32-byte-random-secret}
+      STUDIO_URL: ${STUDIO_URL:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:4000:4000"
+
+  studio:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.studio
+    container_name: iui-studio
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NODE_ENV: production
+      IUI_API_URL: http://api:4000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   iui_pgdata:

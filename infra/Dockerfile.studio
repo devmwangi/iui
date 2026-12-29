@@ -1,0 +1,24 @@
+FROM node:24-slim AS base
+RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY packages/contracts/package.json packages/contracts/
+COPY packages/ui-catalog/package.json packages/ui-catalog/
+COPY packages/sdk-core/package.json packages/sdk-core/
+COPY packages/sdk-react/package.json packages/sdk-react/
+COPY apps/studio/package.json apps/studio/
+
+RUN pnpm install --frozen-lockfile --filter @iui/studio...
+
+COPY packages/contracts packages/contracts
+COPY packages/ui-catalog packages/ui-catalog
+COPY packages/sdk-core packages/sdk-core
+COPY packages/sdk-react packages/sdk-react
+COPY apps/studio apps/studio
+
+RUN pnpm --filter @iui/studio... build
+
+EXPOSE 3000
+ENV NODE_ENV=production
+CMD ["pnpm", "--filter", "@iui/studio", "start"]
