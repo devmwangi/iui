@@ -18,9 +18,11 @@ import {
   createRunRequestSchema,
   submitUiActionRequestSchema,
 } from "@iui/contracts";
+import type { ModelProvider } from "@iui/integration-ai-sdk";
 import { lookupOrderStatusTool } from "../tools/demo-tools.js";
 import { ToolRegistry } from "../tools/registry.js";
 import { InMemoryRunEventStore, RunCoordinator } from "./coordinator.js";
+import { createDeterministicDemoModelProvider } from "./demo-model-provider.js";
 import { formatSseEvent, parseLastEventId } from "./sse.js";
 import { verifyEmbedSessionToken, type EmbedSessionClaims } from "../embeds/session.js";
 
@@ -30,15 +32,19 @@ export interface RuntimeServices {
   eventStore: InMemoryRunEventStore;
   coordinator: RunCoordinator;
   toolRegistry: ToolRegistry;
+  modelProvider: ModelProvider;
   embedJwtSecret: string;
 }
 
-export function createDefaultRuntimeServices(embedJwtSecret: string): RuntimeServices {
+export function createDefaultRuntimeServices(
+  embedJwtSecret: string,
+  modelProvider: ModelProvider = createDeterministicDemoModelProvider(),
+): RuntimeServices {
   const eventStore = new InMemoryRunEventStore();
   const coordinator = new RunCoordinator(eventStore);
   const toolRegistry = new ToolRegistry();
   toolRegistry.register(lookupOrderStatusTool);
-  return { eventStore, coordinator, toolRegistry, embedJwtSecret };
+  return { eventStore, coordinator, toolRegistry, modelProvider, embedJwtSecret };
 }
 
 interface SseWritableResponse {
@@ -96,125 +102,124 @@ export class RuntimeController {
     const runId = randomUUID();
     const messageId = randomUUID();
     const surfaceId = randomUUID();
-    const base = {
+    const abortController = this.services.coordinator.registerAbortController(runId);
+
+    let sequence = 0;
+    const base = () => ({
       protocol: IUI_PROTOCOL_VERSION,
+      eventId: randomUUID(),
       organisationId: claims.organisationId,
       projectId: claims.projectId,
       conversationId,
       runId,
-    };
-
-    // Persist deterministic ordered Slice 1 event sequence for SSE delivery & replay
-    await this.services.eventStore.append({
-      ...base,
-      eventId: randomUUID(),
-      sequence: 0,
+      sequence: sequence++,
       occurredAt: new Date().toISOString(),
+    });
+
+    await this.services.eventStore.append({
+      ...base(),
       type: "run.started",
       payload: { assistantVersionId: claims.assistantDeploymentId },
     });
 
     await this.services.eventStore.append({
-      ...base,
-      eventId: randomUUID(),
-      sequence: 1,
-      occurredAt: new Date().toISOString(),
+      ...base(),
       type: "message.started",
       payload: { messageId, role: "assistant" },
     });
 
-    const receipt = await this.services.toolRegistry.invoke(
-      "lookup_order_status",
-      { orderId: "ord_1001" },
-      {
-        organisationId: claims.organisationId,
-        projectId: claims.projectId,
-        grantedCapabilities: claims.capabilities,
-        allowedToolNames: ["lookup_order_status"],
-        idempotencyKey: parsed.data.idempotencyKey ?? `${runId}:lookup_order_status`,
-        hasExplicitApproval: false,
-      },
-    );
+    let accumulatedText = "";
 
-    if (receipt.status === "completed" && receipt.output) {
-      await this.services.eventStore.append({
-        ...base,
-        eventId: randomUUID(),
-        sequence: 2,
-        occurredAt: new Date().toISOString(),
-        type: "tool.call.completed",
-        payload: {
-          toolCallId: randomUUID(),
-          toolName: "lookup_order_status",
-          result: receipt.output,
-        },
-      });
-      await this.services.eventStore.append({
-        ...base,
-        eventId: randomUUID(),
-        sequence: 3,
-        occurredAt: new Date().toISOString(),
-        type: "ui.surface.created",
-        payload: {
-          surfaceId,
-          messageId,
-          catalogVersion: "1.0.0",
-          componentType: "ConfirmationCard",
-          props: {
-            title: `Order ${String(receipt.output.orderId)}`,
-            description: String(receipt.output.summary),
-            statusLabel: String(receipt.output.status),
-            actions: [{ actionName: "confirm", label: "Acknowledge", variant: "primary" }],
-          },
-        },
-      });
-    } else {
-      await this.services.eventStore.append({
-        ...base,
-        eventId: randomUUID(),
-        sequence: 2,
-        occurredAt: new Date().toISOString(),
-        type: "tool.call.failed",
-        payload: {
-          toolCallId: randomUUID(),
-          toolName: "lookup_order_status",
-          code: receipt.errorCode ?? "TOOL_POLICY_DENIED",
-          message: receipt.errorMessage ?? "Tool execution denied",
-        },
-      });
+    try {
+      for await (const chunk of this.services.modelProvider.stream({
+        messages: [{ role: "user", content: parsed.data.message }],
+        abortSignal: abortController.signal,
+      })) {
+        if (chunk.type === "text-delta") {
+          accumulatedText += chunk.text;
+          await this.services.eventStore.append({
+            ...base(),
+            type: "message.delta",
+            payload: { messageId, text: chunk.text },
+          });
+        } else if (chunk.type === "tool-call") {
+          const receipt = await this.services.toolRegistry.invoke(chunk.toolName, chunk.args, {
+            organisationId: claims.organisationId,
+            projectId: claims.projectId,
+            grantedCapabilities: claims.capabilities,
+            allowedToolNames: ["lookup_order_status"],
+            idempotencyKey: parsed.data.idempotencyKey ?? `${runId}:${chunk.toolName}`,
+            hasExplicitApproval: false,
+          });
+
+          if (receipt.status === "completed" && receipt.output) {
+            await this.services.eventStore.append({
+              ...base(),
+              type: "tool.call.completed",
+              payload: {
+                toolCallId: chunk.toolCallId,
+                toolName: chunk.toolName,
+                result: receipt.output,
+              },
+            });
+            await this.services.eventStore.append({
+              ...base(),
+              type: "ui.surface.created",
+              payload: {
+                surfaceId,
+                messageId,
+                catalogVersion: "1.0.0",
+                componentType: "ConfirmationCard",
+                props: {
+                  title: `Order ${String(receipt.output.orderId)}`,
+                  description: String(receipt.output.summary),
+                  statusLabel: String(receipt.output.status),
+                  actions: [{ actionName: "confirm", label: "Acknowledge", variant: "primary" }],
+                },
+              },
+            });
+            const summary = `Order ${String(receipt.output.orderId)} is ${String(receipt.output.status)}.`;
+            accumulatedText += summary;
+            await this.services.eventStore.append({
+              ...base(),
+              type: "message.delta",
+              payload: { messageId, text: summary },
+            });
+          } else {
+            await this.services.eventStore.append({
+              ...base(),
+              type: "tool.call.failed",
+              payload: {
+                toolCallId: chunk.toolCallId,
+                toolName: chunk.toolName,
+                code: receipt.errorCode ?? "TOOL_POLICY_DENIED",
+                message: receipt.errorMessage ?? "Tool execution denied",
+              },
+            });
+          }
+        } else if (chunk.type === "error") {
+          await this.services.eventStore.append({
+            ...base(),
+            type: "run.failed",
+            payload: { code: chunk.code, message: chunk.message },
+          });
+          return { runId, messageId };
+        } else if (chunk.type === "finish") {
+          await this.services.eventStore.append({
+            ...base(),
+            type: "message.completed",
+            payload: { messageId, text: accumulatedText },
+          });
+          await this.services.eventStore.append({
+            ...base(),
+            type: "run.completed",
+            payload: { finishReason: chunk.finishReason },
+          });
+        }
+      }
+    } finally {
+      this.services.coordinator.releaseAbortController(runId);
     }
-
-    const replyText =
-      receipt.status === "completed" && receipt.output
-        ? `Order ${String(receipt.output.orderId)} is ${String(receipt.output.status)}.`
-        : "I could not access order details due to missing permissions.";
-
-    await this.services.eventStore.append({
-      ...base,
-      eventId: randomUUID(),
-      sequence: 4,
-      occurredAt: new Date().toISOString(),
-      type: "message.delta",
-      payload: { messageId, text: replyText },
-    });
-
-    await this.services.eventStore.append({
-      ...base,
-      eventId: randomUUID(),
-      sequence: 5,
-      occurredAt: new Date().toISOString(),
-      type: "message.completed",
-      payload: { messageId, text: replyText },
-    });
-
-    await this.services.eventStore.append({
-      ...base,
-      eventId: randomUUID(),
-      sequence: 6,
-      occurredAt: new Date().toISOString(),
-      type: "run.completed",
-      payload: { finishReason: "stop" },
-    });
 
     return { runId, messageId };
   }

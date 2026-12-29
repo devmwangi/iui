@@ -53,9 +53,9 @@ describe("RuntimeController (Slice 1 end-to-end flow)", () => {
     expect(frames.some((f) => f.includes("event: ui.surface.created"))).toBe(true);
     expect(frames.some((f) => f.includes("event: run.completed"))).toBe(true);
 
-    // Replay after sequence 3 should return only sequences 4, 5, 6
+    // Replay after sequence 4 should return only sequences 5, 6, 7
     const replayed: string[] = [];
-    await controller.streamEvents(auth, "3", run.runId, {
+    await controller.streamEvents(auth, "4", run.runId, {
       setHeader: () => {},
       flushHeaders: () => {},
       write: (chunk) => replayed.push(chunk),
