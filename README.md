@@ -1,3 +1,7 @@
+<p>
+  <img src="./apps/studio/public/logo.svg" alt="IUI logo" width="48" height="38" />
+</p>
+
 # IUI — Intelligent UI Platform
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)

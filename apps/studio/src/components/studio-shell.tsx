@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot, LayoutGrid, MessageSquareText, Settings } from "lucide-react";
+import { IuiLogo } from "@/components/iui-logo";
 import { STUDIO_PROJECT } from "@/lib/studio-data";
 
 const NAV_ITEMS = [
@@ -18,11 +19,9 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[#fafafa] text-zinc-950">
       <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-200 bg-white">
-        <div className="flex h-14 items-center gap-2 border-b border-zinc-200 px-5">
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-900 text-xs font-semibold text-white">
-            I
-          </div>
-          <span className="text-sm font-semibold tracking-tight text-zinc-950">IUI Studio</span>
+        <div className="flex h-14 items-center gap-2.5 border-b border-zinc-200 px-5">
+          <IuiLogo size={20} className="shrink-0 text-zinc-950" />
+          <span className="text-sm font-semibold tracking-tight text-zinc-950">Studio</span>
         </div>
 
         <div className="border-b border-zinc-200 px-5 py-3">
