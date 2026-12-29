@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { createStudioAssistant } from "@/lib/api-client";
+
+const DEMO_ORG_ID = "11111111-1111-4111-8111-111111111111";
+const DEMO_PROJECT_ID = "22222222-2222-4222-8222-222222222222";
 
 export default function NewAssistantPage() {
   const [name, setName] = useState("");
@@ -10,11 +14,37 @@ export default function NewAssistantPage() {
   const [model, setModel] = useState("gpt-5-mini");
   const [instructions, setInstructions] = useState("");
   const [enableOrderTool, setEnableOrderTool] = useState(true);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    kind: "success" | "notice";
+    text: string;
+  } | null>(null);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setStatusMessage(null);
+
+    const result = await createStudioAssistant(DEMO_PROJECT_ID, DEMO_ORG_ID, {
+      name,
+      slug,
+      model,
+      instructions: instructions || "Assist users accurately within authorized tool scope.",
+      toolIds: enableOrderTool ? ["lookup_order_status"] : [],
+    });
+
+    if (result.ok) {
+      setStatusMessage({
+        kind: "success",
+        text: `Draft "${name}" persisted (id: ${result.data.id}).`,
+      });
+    } else {
+      setStatusMessage({
+        kind: "notice",
+        text: result.message,
+      });
+    }
+    setSubmitting(false);
   }
 
   return (
@@ -39,13 +69,16 @@ export default function NewAssistantPage() {
           Drafts remain editable until published as an immutable version.
         </p>
 
-        {submitted ? (
+        {statusMessage ? (
           <div
             role="status"
-            className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+            className={`mt-6 rounded-lg border p-4 text-sm ${
+              statusMessage.kind === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+            }`}
           >
-            Draft <span className="font-medium">{name || "Untitled assistant"}</span> validated
-            locally. Connect the authenticated Control Plane API to persist drafts to PostgreSQL.
+            {statusMessage.text}
           </div>
         ) : null}
 
@@ -146,9 +179,10 @@ export default function NewAssistantPage() {
             </Link>
             <button
               type="submit"
-              className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
+              disabled={submitting}
+              className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
             >
-              Save draft
+              {submitting ? "Saving..." : "Save draft"}
             </button>
           </div>
         </form>
