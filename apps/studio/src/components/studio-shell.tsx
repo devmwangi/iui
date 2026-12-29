@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, MessageSquareText, Settings } from "lucide-react";
+import { Bot, LayoutGrid, MessageSquareText, Settings } from "lucide-react";
 import { STUDIO_PROJECT } from "@/lib/studio-data";
 
 const NAV_ITEMS = [
   { href: "/", label: "Assistants", icon: Bot },
+  { href: "/gallery", label: "UI Library", icon: LayoutGrid },
   { href: "/conversations", label: "Conversations", icon: MessageSquareText },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;

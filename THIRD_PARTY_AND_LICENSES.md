@@ -38,7 +38,9 @@ For every copied/adapted component, add a row here:
 
 | Local path | Upstream project | Exact upstream URL | Commit/tag | License | Changes made | Date |
 |---|---|---|---|---|---|---|
-| `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` |
+| `apps/studio/src/styles/openui-theme.css` | `thesysdev/open-intelligent-ui` | https://github.com/thesysdev/open-intelligent-ui/blob/main/src/lib/components/theme.css | `main` (PR #45+ MIT) | MIT | Copied verbatim for `@openuidev/intelligent-ui-library` design tokens | 2026-12-29 |
+| `apps/studio/src/styles/openui-components.css` | `thesysdev/open-intelligent-ui` | https://github.com/thesysdev/open-intelligent-ui/blob/main/src/lib/components/components.css | `main` (PR #45+ MIT) | MIT | Copied verbatim for `@openuidev/intelligent-ui-library` component styles | 2026-12-29 |
+| `apps/studio/src/lib/openui-programs.ts` | `thesysdev/open-intelligent-ui` | https://github.com/thesysdev/open-intelligent-ui/tree/main/src/app/gallery | `main` (PR #45+ MIT) | MIT | Adapted 4 local interactive OpenUI Lang demo programs | 2026-12-29 |
 
 ## Release checklist
 
