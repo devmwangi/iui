@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ThemeProvider, library as openUiLibrary } from "@openuidev/intelligent-ui-library";
-import { Renderer, type ActionEvent } from "@openuidev/react-lang";
+import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/react-lang";
 import { ArrowUp, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 import "@/styles/openui-theme.css";
 import "@/styles/openui-components.css";
@@ -13,6 +13,7 @@ interface ChatMessage {
   text: string;
   program?: string;
   streaming?: boolean;
+  errors?: string[];
 }
 
 const SUGGESTIONS = [
@@ -33,114 +34,149 @@ export function InteractivePlayground() {
   ]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
-  const handleAction = useCallback((event: ActionEvent) => {
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `act_${Date.now()}`,
-        role: "assistant",
-        text: `Action "${event.type}"${event.humanFriendlyMessage ? ` — ${event.humanFriendlyMessage}` : ""}`,
-      },
-    ]);
-  }, []);
-
-  async function sendPrompt(rawPrompt: string) {
-    const prompt = rawPrompt.trim();
-    if (!prompt || streaming) {
-      return;
-    }
-
-    const assistantId = `a_${Date.now()}`;
-    setMessages((prev) => [
-      ...prev,
-      { id: `u_${Date.now()}`, role: "user", text: prompt },
-      {
-        id: assistantId,
-        role: "assistant",
-        text: "Streaming OpenUI Lang...",
-        program: "",
-        streaming: true,
-      },
-    ]);
-    setInput("");
-    setStreaming(true);
-
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-
-      if (!res.ok || !res.body) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId
-              ? { ...m, text: `Stream failed (HTTP ${res.status}).`, streaming: false }
-              : m,
-          ),
-        );
+  const sendPrompt = useCallback(
+    async (rawPrompt: string) => {
+      const prompt = rawPrompt.trim();
+      if (!prompt || streaming) {
         return;
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let summaryParsed = false;
-      let program = "";
+      const history = messagesRef.current
+        .filter((m) => m.id !== "msg_welcome")
+        .slice(-6)
+        .map((m) => ({
+          role: m.role,
+          content: m.program ? `${m.text}\n${m.program.slice(0, 1200)}` : m.text,
+        }));
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) {
-          break;
+      const assistantId = `a_${Date.now()}`;
+      setMessages((prev) => [
+        ...prev,
+        { id: `u_${Date.now()}`, role: "user", text: prompt },
+        {
+          id: assistantId,
+          role: "assistant",
+          text: "Streaming OpenUI Lang...",
+          program: "",
+          streaming: true,
+        },
+      ]);
+      setInput("");
+      setStreaming(true);
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, history }),
+        });
+
+        if (!res.ok || !res.body) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, text: `Stream failed (HTTP ${res.status}).`, streaming: false }
+                : m,
+            ),
+          );
+          return;
         }
-        buffer += decoder.decode(value, { stream: true });
 
-        if (!summaryParsed) {
-          const newlineIdx = buffer.indexOf("\n");
-          if (newlineIdx !== -1) {
-            const firstLine = buffer.slice(0, newlineIdx);
-            buffer = buffer.slice(newlineIdx + 1);
-            summaryParsed = true;
-            try {
-              const meta = JSON.parse(firstLine) as { summary?: string };
-              if (meta.summary) {
-                setMessages((prev) =>
-                  prev.map((m) => (m.id === assistantId ? { ...m, text: meta.summary! } : m)),
-                );
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let summaryParsed = false;
+        let program = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) {
+            break;
+          }
+          buffer += decoder.decode(value, { stream: true });
+
+          if (!summaryParsed) {
+            const newlineIdx = buffer.indexOf("\n");
+            if (newlineIdx !== -1) {
+              const firstLine = buffer.slice(0, newlineIdx);
+              buffer = buffer.slice(newlineIdx + 1);
+              summaryParsed = true;
+              try {
+                const meta = JSON.parse(firstLine) as { summary?: string };
+                if (meta.summary) {
+                  setMessages((prev) =>
+                    prev.map((m) => (m.id === assistantId ? { ...m, text: meta.summary! } : m)),
+                  );
+                }
+              } catch {
+                program += `${firstLine}\n`;
               }
-            } catch {
-              program += `${firstLine}\n`;
             }
+          }
+
+          if (summaryParsed && buffer) {
+            program += buffer;
+            buffer = "";
+            const snapshot = program;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, program: snapshot } : m)),
+            );
           }
         }
 
-        if (summaryParsed && buffer) {
-          program += buffer;
-          buffer = "";
-          const snapshot = program;
-          setMessages((prev) =>
-            prev.map((m) => (m.id === assistantId ? { ...m, program: snapshot } : m)),
-          );
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)),
+        );
+      } catch {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, text: "Unable to connect to /api/chat stream.", streaming: false }
+              : m,
+          ),
+        );
+      } finally {
+        setStreaming(false);
+      }
+    },
+    [streaming],
+  );
+
+  const handleAction = useCallback(
+    (event: ActionEvent) => {
+      if (event.type === "open_url") {
+        const url = (event.params as { url?: unknown } | undefined)?.url;
+        if (typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://"))) {
+          window.open(url, "_blank", "noopener,noreferrer");
         }
+        return;
       }
 
-      setMessages((prev) =>
-        prev.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)),
-      );
-    } catch {
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantId
-            ? { ...m, text: "Unable to connect to /api/chat stream.", streaming: false }
-            : m,
-        ),
-      );
-    } finally {
-      setStreaming(false);
-    }
-  }
+      if (event.type === "continue_conversation" && event.humanFriendlyMessage) {
+        void sendPrompt(event.humanFriendlyMessage);
+        return;
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `act_${Date.now()}`,
+          role: "assistant",
+          text: `Action "${event.type}"${event.humanFriendlyMessage ? ` — ${event.humanFriendlyMessage}` : ""}`,
+        },
+      ]);
+    },
+    [sendPrompt],
+  );
+
+  const handleRenderErrors = useCallback((id: string, list: OpenUIError[]) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, errors: list.map((e) => e.message) } : m)),
+    );
+  }, []);
 
   return (
     <div
@@ -183,13 +219,31 @@ export function InteractivePlayground() {
               </div>
 
               {msg.program ? (
-                <div className="mt-3 w-full rounded-xl border border-zinc-200 bg-white p-4">
-                  <Renderer
-                    response={msg.program}
-                    library={openUiLibrary}
-                    isStreaming={Boolean(msg.streaming)}
-                    onAction={handleAction}
-                  />
+                <div className="mt-3 w-full space-y-2">
+                  <div className="rounded-xl border border-zinc-200 bg-white p-4">
+                    <Renderer
+                      response={msg.program}
+                      library={openUiLibrary}
+                      isStreaming={Boolean(msg.streaming)}
+                      onAction={handleAction}
+                      onError={(list) => handleRenderErrors(msg.id, list)}
+                    />
+                  </div>
+                  {msg.errors && msg.errors.length > 0 && !msg.streaming ? (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-[11px] text-amber-900">
+                      Render warning: {msg.errors.slice(0, 2).join(" · ")}
+                    </div>
+                  ) : null}
+                  {!msg.streaming ? (
+                    <details className="rounded-md border border-zinc-200 bg-white">
+                      <summary className="cursor-pointer px-3 py-1.5 text-[11px] font-medium text-zinc-500 hover:text-zinc-900">
+                        View OpenUI Lang
+                      </summary>
+                      <pre className="max-h-48 overflow-auto border-t border-zinc-100 bg-zinc-50 p-3 font-mono text-[11px] text-zinc-700">
+                        <code>{msg.program}</code>
+                      </pre>
+                    </details>
+                  ) : null}
                 </div>
               ) : null}
             </div>

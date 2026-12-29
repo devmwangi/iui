@@ -59,10 +59,13 @@ function getSystemPrompt(): string {
     process.cwd(),
     "../../references/open-intelligent-ui/src/generated/system-prompt.txt",
   );
-  if (existsSync(promptPath)) {
-    return readFileSync(promptPath, "utf8");
-  }
-  return DEFAULT_SYSTEM_PROMPT;
+  const base = existsSync(promptPath) ? readFileSync(promptPath, "utf8") : DEFAULT_SYSTEM_PROMPT;
+  return `${base}
+
+## Important rules for IUI Studio
+- Do NOT output markdown code fences (\`\`\`). Output pure openui-lang only.
+- There is NO Mermaid or SVG component. When asked for diagrams, flowcharts, or system architecture, build crisp visual layered diagrams using nested Box, Row, Col, Card, Badge, Divider, and Icon("arrow-right" / "arrow-down") nodes.
+- Never leave any variable unreferenced. Every declared identifier (except root and $vars) must be used in root or its descendants.`;
 }
 
 function selectFallbackProgram(prompt: string): { summary: string; program: string } {
@@ -122,9 +125,21 @@ function stripFenceLine(text: string): string {
  */
 export async function POST(req: Request): Promise<Response> {
   let prompt = "";
+  let history: Array<{ role: "user" | "assistant"; content: string }> = [];
   try {
-    const body = (await req.json()) as { prompt?: unknown };
+    const body = (await req.json()) as {
+      prompt?: unknown;
+      history?: Array<{ role?: string; content?: string }>;
+    };
     prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+    if (Array.isArray(body.history)) {
+      history = body.history
+        .filter(
+          (m): m is { role: "user" | "assistant"; content: string } =>
+            (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
+        )
+        .slice(-6);
+    }
   } catch {
     return new Response("Invalid JSON body", { status: 400 });
   }
@@ -174,6 +189,7 @@ export async function POST(req: Request): Promise<Response> {
         temperature: 0.4,
         messages: [
           { role: "system", content: getSystemPrompt() },
+          ...history,
           { role: "user", content: prompt },
         ],
       }),
