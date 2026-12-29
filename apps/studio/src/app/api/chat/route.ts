@@ -2,6 +2,7 @@ import {
   resolveGenerativeUiProvider,
   type GenerativeMessage,
 } from "@/lib/server/generative-provider";
+import { tryRecordRunInApi } from "@/lib/server/runtime-bridge";
 
 /**
  * Thin HTTP transport route delegating to IUI's GenerativeUiProvider port.
@@ -33,13 +34,23 @@ export async function POST(req: Request): Promise<Response> {
     return new Response("prompt is required", { status: 400 });
   }
 
-  const provider = resolveGenerativeUiProvider();
-  const result = await provider.stream({ prompt, history });
+  const [trace, result] = await Promise.all([
+    tryRecordRunInApi({ prompt }),
+    resolveGenerativeUiProvider().stream({ prompt, history }),
+  ]);
   const encoder = new TextEncoder();
 
   const bodyStream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      controller.enqueue(encoder.encode(`${JSON.stringify({ summary: result.summary })}\n`));
+      controller.enqueue(
+        encoder.encode(
+          `${JSON.stringify({
+            summary: result.summary,
+            runId: trace.runId,
+            runtimeSource: trace.source,
+          })}\n`,
+        ),
+      );
       const reader = result.stream.getReader();
       try {
         while (true) {

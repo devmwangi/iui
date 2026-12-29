@@ -15,6 +15,8 @@ interface ChatMessage {
   program?: string;
   streaming?: boolean;
   errors?: string[];
+  runtimeSource?: "iui-api" | "studio-local";
+  runId?: string;
 }
 
 const SUGGESTIONS = [
@@ -106,10 +108,23 @@ export function InteractivePlayground() {
               buffer = buffer.slice(newlineIdx + 1);
               summaryParsed = true;
               try {
-                const meta = JSON.parse(firstLine) as { summary?: string };
+                const meta = JSON.parse(firstLine) as {
+                  summary?: string;
+                  runId?: string;
+                  runtimeSource?: "iui-api" | "studio-local";
+                };
                 if (meta.summary) {
                   setMessages((prev) =>
-                    prev.map((m) => (m.id === assistantId ? { ...m, text: meta.summary! } : m)),
+                    prev.map((m) =>
+                      m.id === assistantId
+                        ? {
+                            ...m,
+                            text: meta.summary!,
+                            runId: meta.runId,
+                            runtimeSource: meta.runtimeSource,
+                          }
+                        : m,
+                    ),
                   );
                 }
               } catch {
@@ -202,7 +217,11 @@ export function InteractivePlayground() {
               {msg.role === "assistant" && msg.program ? (
                 <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-zinc-600">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                  {msg.streaming ? "streaming UI..." : "rendered via GenerativeUiSurface"}
+                  {msg.streaming
+                    ? "streaming UI..."
+                    : msg.runId
+                      ? `iui-api · ${msg.runId.slice(0, 8)}`
+                      : "GenerativeUiSurface"}
                 </div>
               ) : null}
 
