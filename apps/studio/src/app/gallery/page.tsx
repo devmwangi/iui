@@ -1,27 +1,26 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ThemeProvider, library as openUiLibrary } from "@openuidev/intelligent-ui-library";
-import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/react-lang";
-import "@/styles/openui-theme.css";
-import "@/styles/openui-components.css";
+import {
+  GenerativeUiProvider,
+  GenerativeUiSurface,
+  type GenerativeUiAction,
+} from "@/components/generative-ui-surface";
 import { OPENUI_DEMO_PROGRAMS } from "@/lib/openui-programs";
 
 export default function GalleryPage() {
   const [selectedId, setSelectedId] = useState(OPENUI_DEMO_PROGRAMS[0]!.id);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [errors, setErrors] = useState<OpenUIError[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
 
   const active =
     OPENUI_DEMO_PROGRAMS.find((program) => program.id === selectedId) ?? OPENUI_DEMO_PROGRAMS[0]!;
 
-  const handleAction = useCallback((event: ActionEvent) => {
-    setActionNotice(
-      `Action "${event.type}"${event.humanFriendlyMessage ? ` — ${event.humanFriendlyMessage}` : ""}`,
-    );
+  const handleAction = useCallback((action: GenerativeUiAction) => {
+    setActionNotice(`Action "${action.type}"${action.message ? ` — ${action.message}` : ""}`);
   }, []);
 
-  const handleError = useCallback((list: OpenUIError[]) => {
+  const handleError = useCallback((list: string[]) => {
     setErrors(list);
   }, []);
 
@@ -75,22 +74,21 @@ export default function GalleryPage() {
           </div>
         ) : null}
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-6" data-theme="light">
-          <ThemeProvider mode="light">
-            <Renderer
-              response={active.code}
-              library={openUiLibrary}
+        <div className="rounded-xl border border-zinc-200 bg-white p-6">
+          <GenerativeUiProvider mode="light">
+            <GenerativeUiSurface
+              program={active.code}
               isStreaming={false}
               onAction={handleAction}
               onError={handleError}
             />
-          </ThemeProvider>
+          </GenerativeUiProvider>
         </div>
 
         {errors.length > 0 ? (
           <ul className="rounded-md border border-amber-200 bg-amber-50 p-4 font-mono text-xs text-amber-900">
             {errors.map((err, i) => (
-              <li key={i}>{err.message}</li>
+              <li key={i}>{err}</li>
             ))}
           </ul>
         ) : null}

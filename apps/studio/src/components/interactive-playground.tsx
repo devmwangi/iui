@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ThemeProvider, library as openUiLibrary } from "@openuidev/intelligent-ui-library";
-import { Renderer, type ActionEvent, type OpenUIError } from "@openuidev/react-lang";
 import { ArrowUp, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
-import "@/styles/openui-theme.css";
-import "@/styles/openui-components.css";
+import {
+  GenerativeUiProvider,
+  GenerativeUiSurface,
+  type GenerativeUiAction,
+} from "@/components/generative-ui-surface";
 
 interface ChatMessage {
   id: string;
@@ -146,17 +147,16 @@ export function InteractivePlayground() {
   );
 
   const handleAction = useCallback(
-    (event: ActionEvent) => {
-      if (event.type === "open_url") {
-        const url = (event.params as { url?: unknown } | undefined)?.url;
-        if (typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://"))) {
-          window.open(url, "_blank", "noopener,noreferrer");
+    (action: GenerativeUiAction) => {
+      if (action.type === "open_url" && action.url) {
+        if (action.url.startsWith("https://") || action.url.startsWith("http://")) {
+          window.open(action.url, "_blank", "noopener,noreferrer");
         }
         return;
       }
 
-      if (event.type === "continue_conversation" && event.humanFriendlyMessage) {
-        void sendPrompt(event.humanFriendlyMessage);
+      if (action.type === "continue_conversation" && action.message) {
+        void sendPrompt(action.message);
         return;
       }
 
@@ -165,17 +165,15 @@ export function InteractivePlayground() {
         {
           id: `act_${Date.now()}`,
           role: "assistant",
-          text: `Action "${event.type}"${event.humanFriendlyMessage ? ` — ${event.humanFriendlyMessage}` : ""}`,
+          text: `Action "${action.type}"${action.message ? ` — ${action.message}` : ""}`,
         },
       ]);
     },
     [sendPrompt],
   );
 
-  const handleRenderErrors = useCallback((id: string, list: OpenUIError[]) => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, errors: list.map((e) => e.message) } : m)),
-    );
+  const handleRenderErrors = useCallback((id: string, list: string[]) => {
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, errors: list } : m)));
   }, []);
 
   return (
@@ -194,7 +192,7 @@ export function InteractivePlayground() {
         </span>
       </div>
 
-      <ThemeProvider mode="light">
+      <GenerativeUiProvider mode="light">
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           {messages.map((msg) => (
             <div
@@ -204,7 +202,7 @@ export function InteractivePlayground() {
               {msg.role === "assistant" && msg.program ? (
                 <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] text-zinc-600">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                  {msg.streaming ? "streaming UI..." : "rendered via @openuidev/react-lang"}
+                  {msg.streaming ? "streaming UI..." : "rendered via GenerativeUiSurface"}
                 </div>
               ) : null}
 
@@ -221,9 +219,8 @@ export function InteractivePlayground() {
               {msg.program ? (
                 <div className="mt-3 w-full space-y-2">
                   <div className="rounded-xl border border-zinc-200 bg-white p-4">
-                    <Renderer
-                      response={msg.program}
-                      library={openUiLibrary}
+                    <GenerativeUiSurface
+                      program={msg.program}
                       isStreaming={Boolean(msg.streaming)}
                       onAction={handleAction}
                       onError={(list) => handleRenderErrors(msg.id, list)}
@@ -249,7 +246,7 @@ export function InteractivePlayground() {
             </div>
           ))}
         </div>
-      </ThemeProvider>
+      </GenerativeUiProvider>
 
       <div className="border-t border-zinc-200 bg-zinc-50/70 px-5 py-3">
         <div className="mb-2.5 flex flex-wrap gap-1.5">
