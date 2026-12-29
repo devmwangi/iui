@@ -9,7 +9,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { embedSessionExchangeRequestSchema } from "@iui/contracts";
-import type { ControlPlaneService } from "../control-plane/control-plane.service.js";
+import type { ControlPlaneStore } from "../control-plane/control-plane.service.js";
 import { mintEmbedSessionToken } from "./session.js";
 
 export const CONTROL_PLANE_SERVICE = Symbol("CONTROL_PLANE_SERVICE");
@@ -18,12 +18,15 @@ export const EMBED_JWT_SECRET = Symbol("EMBED_JWT_SECRET");
 @Controller("v1/embeds")
 export class EmbedsController {
   constructor(
-    @Inject(CONTROL_PLANE_SERVICE) private readonly controlPlane: ControlPlaneService,
+    @Inject(CONTROL_PLANE_SERVICE) private readonly controlPlane: ControlPlaneStore,
     @Inject(EMBED_JWT_SECRET) private readonly jwtSecret: string,
   ) {}
 
   @Post("session")
-  exchangeSession(@Headers("x-iui-api-key") apiKey: string | undefined, @Body() rawBody: unknown) {
+  async exchangeSession(
+    @Headers("x-iui-api-key") apiKey: string | undefined,
+    @Body() rawBody: unknown,
+  ) {
     if (!apiKey) {
       throw new UnauthorizedException("Missing x-iui-api-key header");
     }
@@ -33,7 +36,7 @@ export class EmbedsController {
       throw new BadRequestException("Invalid session exchange payload");
     }
 
-    const resolved = this.controlPlane.resolveEmbedExchange(parsed.data.embedId, apiKey);
+    const resolved = await this.controlPlane.resolveEmbedExchange(parsed.data.embedId, apiKey);
     if (!resolved) {
       throw new UnauthorizedException("Invalid embed ID or project API key");
     }

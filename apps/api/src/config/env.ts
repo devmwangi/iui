@@ -14,6 +14,13 @@ const envSchema = z.object({
 
 export type AppEnv = z.infer<typeof envSchema>;
 
+const INSECURE_DEFAULTS = new Set([
+  "dev-only-secret-change-me-32b",
+  "changeme",
+  "change-me",
+  "secret",
+]);
+
 export function loadEnv(source: Record<string, string | undefined> = process.env): AppEnv {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
@@ -22,5 +29,20 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
       .join("; ");
     throw new Error(`Invalid environment configuration: ${details}`);
   }
-  return parsed.data;
+  const env = parsed.data;
+  if (env.NODE_ENV === "production") {
+    for (const key of ["BETTER_AUTH_SECRET", "IUI_EMBED_JWT_SECRET"] as const) {
+      if (env[key].length < 32 || INSECURE_DEFAULTS.has(env[key])) {
+        throw new Error(
+          `Invalid environment configuration: ${key} must be a unique secret of at least 32 characters in production`,
+        );
+      }
+    }
+    if (INSECURE_DEFAULTS.has(env.IUI_ENCRYPTION_KEY_V1)) {
+      throw new Error(
+        "Invalid environment configuration: IUI_ENCRYPTION_KEY_V1 must not use a default placeholder in production",
+      );
+    }
+  }
+  return env;
 }

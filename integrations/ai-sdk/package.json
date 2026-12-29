@@ -1,7 +1,27 @@
 {
   "name": "@iui/integration-ai-sdk",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha.0",
+  "private": false,
+  "description": "Vercel AI SDK ModelProvider adapter mapping model streams to IUI iui/1 events.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devmwangi/iui.git",
+    "directory": "integrations/ai-sdk"
+  },
+  "homepage": "https://github.com/devmwangi/iui#readme",
+  "bugs": {
+    "url": "https://github.com/devmwangi/iui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "iui",
+    "intelligent-ui",
+    "vercel-ai-sdk",
+    "adapter"
+  ],
   "type": "module",
   "exports": {
     ".": {

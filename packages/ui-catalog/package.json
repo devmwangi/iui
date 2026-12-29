@@ -1,7 +1,28 @@
 {
   "name": "@iui/ui-catalog",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha.0",
+  "private": false,
+  "description": "Versioned generative UI component schemas and fail-closed payload validation for IUI.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devmwangi/iui.git",
+    "directory": "packages/ui-catalog"
+  },
+  "homepage": "https://github.com/devmwangi/iui#readme",
+  "bugs": {
+    "url": "https://github.com/devmwangi/iui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "iui",
+    "intelligent-ui",
+    "generative-ui",
+    "catalog",
+    "zod"
+  ],
   "type": "module",
   "exports": {
     ".": {

@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a new capability for IUI
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What are you trying to build with or on IUI?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the ideal developer or user experience.
+    validations:
+      required: true

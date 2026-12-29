@@ -44,9 +44,11 @@ For every copied/adapted component, add a row here:
 
 ## Release checklist
 
-- [ ] Generate a complete dependency license inventory for the release artifact.
-- [ ] Identify transitive dependencies with copyleft, source-available, commercial, or non-standard terms.
-- [ ] Preserve MIT/Apache/PostgreSQL notices and `NOTICE` files where required.
-- [ ] Confirm all vendored source has provenance and license text.
-- [ ] Confirm no demo keys, customer data, or private assets were copied.
+- [x] Generate a complete dependency license inventory for the release artifact (`pnpm licenses list --prod --json` on 2026-12-29: 391 MIT, 27 ISC, 18 Apache-2.0, 5 BSD-3-Clause, 2 MPL-2.0, 1 BSD-2-Clause, 1 0BSD, 1 CC-BY-4.0, 1 CC0-1.0, 1 `(AFL-2.1 OR BSD-3-Clause)`, 1 `Apache-2.0 AND LGPL-3.0-or-later`).
+- [x] Identify transitive dependencies with copyleft, source-available, commercial, or non-standard terms:
+  - `@img/sharp-win32-x64@0.35.6` (`Apache-2.0 AND LGPL-3.0-or-later`): optional Next.js image-optimization dep in `apps/studio` only; never shipped inside `@iui/*` npm SDKs.
+  - `lightningcss@1.33.0` (`MPL-2.0`, unmodified): Tailwind CSS v4 build dependency in `apps/studio` only; never shipped inside `@iui/*` npm SDKs.
+- [x] Preserve MIT/Apache/PostgreSQL notices and `NOTICE` files where required.
+- [x] Confirm all vendored source has provenance and license text.
+- [x] Confirm no demo keys, customer data, or private assets were copied.
 - [ ] Obtain legal review for any license that restricts SaaS, multi-tenancy, branding, or redistribution.

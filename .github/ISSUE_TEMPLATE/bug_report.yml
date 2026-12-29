@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a bug in IUI Studio, API, SDKs, or CLI
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `...`
+        2. Send request to `...`
+        3. Observe error
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node version, pnpm version, OS, Docker/PG version, and @iui/* package versions.
+    validations:
+      required: true

@@ -1,0 +1,45 @@
+{
+  "name": "@iui/cli",
+  "version": "0.1.0-alpha.0",
+  "private": false,
+  "description": "Zero-dependency CLI to initialize IUI projects and diagnose local/self-hosted setups.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devmwangi/iui.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/devmwangi/iui#readme",
+  "bugs": {
+    "url": "https://github.com/devmwangi/iui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "iui",
+    "intelligent-ui",
+    "cli",
+    "scaffold",
+    "doctor"
+  ],
+  "type": "module",
+  "bin": {
+    "iui": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vitest": "^3.2.7"
+  }
+}

@@ -1,7 +1,28 @@
 {
   "name": "@iui/sdk-react",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha.0",
+  "private": false,
+  "description": "React 19 SDK and schema-validated generative UI surface renderer for IUI.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devmwangi/iui.git",
+    "directory": "packages/sdk-react"
+  },
+  "homepage": "https://github.com/devmwangi/iui#readme",
+  "bugs": {
+    "url": "https://github.com/devmwangi/iui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "iui",
+    "intelligent-ui",
+    "react",
+    "sdk",
+    "generative-ui"
+  ],
   "type": "module",
   "exports": {
     ".": {

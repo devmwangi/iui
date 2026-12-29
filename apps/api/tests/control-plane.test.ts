@@ -9,7 +9,7 @@ const ORG_B = "22222222-2222-4222-8222-222222222222";
 const JWT_SECRET = "test-embed-jwt-secret-at-least-32b";
 
 describe("ControlPlaneService & EmbedsController", () => {
-  it("encrypts provider secrets, publishes immutably, and exchanges embed session tokens", () => {
+  it("encrypts provider secrets, publishes immutably, and exchanges embed session tokens", async () => {
     const cipher = new KeyringCipher("v1", { v1: randomBytes(32).toString("base64") });
     const service = new ControlPlaneService(cipher);
     const embeds = new EmbedsController(service, JWT_SECRET);
@@ -46,7 +46,7 @@ describe("ControlPlaneService & EmbedsController", () => {
     expect(service.listProjects(ORG_B)).toHaveLength(0);
 
     // Valid origin exchange returns short-lived token
-    const exchanged = embeds.exchangeSession(apiKey, {
+    const exchanged = await embeds.exchangeSession(apiKey, {
       embedId: published.embedId,
       origin: "https://app.example.com",
       principalId: "visitor_99",
@@ -55,13 +55,13 @@ describe("ControlPlaneService & EmbedsController", () => {
     expect(exchanged.sessionToken.split(".")).toHaveLength(3);
 
     // Unapproved origin must be denied
-    expect(() =>
+    await expect(
       embeds.exchangeSession(apiKey, {
         embedId: published.embedId,
         origin: "https://evil.example.com",
         principalId: "visitor_99",
         capabilities: [],
       }),
-    ).toThrow();
+    ).rejects.toThrow();
   });
 });

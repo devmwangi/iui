@@ -54,11 +54,62 @@ export interface AssistantRecord {
   };
 }
 
+export interface ControlPlaneStore {
+  createProject(
+    organisationId: string,
+    input: { name: string; slug: string; origins?: string[] },
+  ):
+    | { project: Omit<ProjectRecord, "apiKeyHash">; apiKey: string }
+    | Promise<{ project: Omit<ProjectRecord, "apiKeyHash">; apiKey: string }>;
+  listProjects(
+    organisationId: string,
+  ): Array<Omit<ProjectRecord, "apiKeyHash">> | Promise<Array<Omit<ProjectRecord, "apiKeyHash">>>;
+  addProvider(
+    organisationId: string,
+    projectId: string,
+    input: { name: string; provider: string; apiKey: string },
+  ): PublicProviderView | Promise<PublicProviderView>;
+  createAssistant(
+    organisationId: string,
+    projectId: string,
+    input: {
+      name: string;
+      slug: string;
+      instructions: string;
+      model: string;
+      providerConnectionId?: string;
+      toolIds?: string[];
+    },
+  ): AssistantRecord | Promise<AssistantRecord>;
+  publishAssistant(
+    organisationId: string,
+    assistantId: string,
+    environment?: string,
+  ): NonNullable<AssistantRecord["published"]> | Promise<NonNullable<AssistantRecord["published"]>>;
+  resolveEmbedExchange(
+    embedId: string,
+    apiKey: string,
+  ):
+    | {
+        organisationId: string;
+        projectId: string;
+        assistantDeploymentId: string;
+        allowedOrigins: string[];
+      }
+    | null
+    | Promise<{
+        organisationId: string;
+        projectId: string;
+        assistantDeploymentId: string;
+        allowedOrigins: string[];
+      } | null>;
+}
+
 /**
  * In-memory Slice 1 Control Plane service implementing tenant isolation,
  * encrypted secret storage, immutable assistant publishing, and hashed API keys.
  */
-export class ControlPlaneService {
+export class ControlPlaneService implements ControlPlaneStore {
   private readonly projects = new Map<string, ProjectRecord>();
   private readonly providers = new Map<string, ProviderRecord>();
   private readonly assistants = new Map<string, AssistantRecord>();

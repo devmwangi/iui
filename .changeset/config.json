@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [],
+  "linked": [
+    [
+      "@iui/contracts",
+      "@iui/ui-catalog",
+      "@iui/sdk-core",
+      "@iui/sdk-react",
+      "@iui/integration-ai-sdk",
+      "@iui/cli"
+    ]
+  ],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": ["@iui/api", "@iui/studio", "@iui/example-react-embedded"]
+}

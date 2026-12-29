@@ -1,7 +1,29 @@
 {
   "name": "@iui/contracts",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha.0",
+  "private": false,
+  "description": "Shared Zod 4 schemas, iui/1 event envelopes, and DTO contracts for the IUI Intelligent UI Platform.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devmwangi/iui.git",
+    "directory": "packages/contracts"
+  },
+  "homepage": "https://github.com/devmwangi/iui#readme",
+  "bugs": {
+    "url": "https://github.com/devmwangi/iui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "iui",
+    "intelligent-ui",
+    "ai",
+    "agents",
+    "zod",
+    "schemas"
+  ],
   "type": "module",
   "exports": {
     ".": {
