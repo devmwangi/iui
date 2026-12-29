@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg18}
+    container_name: iui-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-iui}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-dev-password}
+      IUI_OWNER_PASSWORD: ${IUI_OWNER_PASSWORD:-change-me-owner-password}
+      IUI_APP_PASSWORD: ${IUI_APP_PASSWORD:-change-me-app-password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - iui_pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-iui}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  iui_pgdata:

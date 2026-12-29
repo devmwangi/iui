@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --iui-bg: #fafafa;
+  --iui-surface: #ffffff;
+  --iui-border: #e4e4e7;
+  --iui-border-strong: #d4d4d8;
+  --iui-ink: #09090b;
+  --iui-ink-secondary: #52525b;
+  --iui-ink-muted: #71717a;
+  --iui-accent: #18181b;
+  --iui-accent-hover: #27272a;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--iui-bg);
+    color: var(--iui-ink);
+    font-feature-settings:
+      "cv02",
+      "cv03",
+      "cv04",
+      "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--iui-accent);
+    outline-offset: 2px;
+  }
+}
