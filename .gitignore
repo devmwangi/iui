@@ -16,6 +16,9 @@ coverage/
 .env.*.local
 !.env.example
 
+# Reference clones (MIT inspiration, excluded from workspace builds)
+references/
+
 # Logs & OS
 *.log
 .DS_Store

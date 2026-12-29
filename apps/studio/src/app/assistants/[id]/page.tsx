@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { IuiSurfaceRenderer } from "@iui/sdk-react";
 import { CopySnippet } from "@/components/copy-snippet";
+import { InteractivePlayground } from "@/components/interactive-playground";
 import { StatusBadge } from "@/components/status-badge";
 import { INITIAL_ASSISTANTS } from "@/lib/studio-data";
 
-type TabId = "config" | "embed" | "preview";
+type TabId = "playground" | "config" | "embed";
 
 export default function AssistantDetailPage() {
   const assistant = INITIAL_ASSISTANTS[0]!;
-  const [activeTab, setActiveTab] = useState<TabId>("config");
-  const [actionLog, setActionLog] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("playground");
 
   const iframeSnippet = `<script
   src="https://your-iui-host/embed.js"
@@ -56,9 +55,9 @@ const client = new IuiClient({
         <nav aria-label="Assistant sections" className="-mb-px flex gap-6">
           {(
             [
+              ["playground", "Playground"],
               ["config", "Configuration"],
               ["embed", "Embed & SDK"],
-              ["preview", "Component preview"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -130,37 +129,7 @@ const client = new IuiClient({
           </div>
         ) : null}
 
-        {activeTab === "preview" ? (
-          <div className="space-y-4">
-            <p className="text-xs text-zinc-500">
-              Rendered through the real schema-validated{" "}
-              <code className="font-mono">@iui/sdk-react</code> surface renderer.
-            </p>
-            <div className="rounded-lg border border-zinc-200 bg-white p-6">
-              <IuiSurfaceRenderer
-                surface={{
-                  surfaceId: "surf_preview_1",
-                  catalogVersion: "1.0.0",
-                  componentType: "ConfirmationCard",
-                  props: {
-                    title: "Order ord_1001",
-                    description: "In transit — expected arrival tomorrow.",
-                    statusLabel: "shipped",
-                    actions: [{ actionName: "confirm", label: "Acknowledge", variant: "primary" }],
-                  },
-                }}
-                onAction={(actionName) =>
-                  setActionLog(`Dispatched action "${actionName}" (validated client event)`)
-                }
-              />
-            </div>
-            {actionLog ? (
-              <p className="font-mono text-xs text-emerald-700" role="status">
-                {actionLog}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {activeTab === "playground" ? <InteractivePlayground /> : null}
       </div>
     </>
   );
